@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreativeNest – Live</title>
+<style>
+:root{--bg:#13111c;--card:#1d1a2b;--tx:#f1eefb;--mut:#9a95b5;--ac:#9b7bff;--bd:#2d2942}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd)}
+h1{font-size:20px;margin:0;flex:1}h1 span{color:var(--ac)}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bd);color:var(--mut)}.badge.on{background:#e53935;color:#fff}
+main{display:grid;grid-template-columns:1fr 330px;gap:12px;padding:12px;max-width:1250px;margin:auto}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+#stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.tile{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9}
+.tile video{width:100%;height:100%;object-fit:cover}
+.tile b{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
+#empty{color:var(--mut);text-align:center;padding:50px 10px;grid-column:1/-1}
+input,button{font:inherit;border-radius:10px;border:1px solid var(--bd);padding:9px 12px;background:var(--bg);color:var(--tx)}
+button{background:var(--ac);color:#fff;border:0;cursor:pointer}button.alt{background:var(--bd)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row input{flex:1;min-width:120px}
+h3{margin:0 0 8px;font-size:14px;color:var(--mut)}
+#plist div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;gap:6px}
+#plist button{padding:3px 10px;font-size:12px}
+#chat{height:260px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:8px}
+#chat p{margin:0 0 6px;word-break:break-word}#chat b{color:var(--ac)}
+#cf{display:flex;gap:6px}#cf input{flex:1;min-width:0}
+#banner{display:none;border-color:var(--ac)}#note{color:var(--mut);font-size:13px;margin-top:8px}
+
+#intro{position:fixed;inset:0;z-index:999;background:#08060f;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,transform .8s;cursor:pointer;overflow:hidden}
+#intro.out{opacity:0;transform:scale(1.35);pointer-events:none}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+.lg{position:relative;display:flex;font-size:clamp(34px,10vw,110px);font-weight:900;letter-spacing:2px;perspective:600px;z-index:2}
+.lg span{display:inline-block;opacity:0;color:#fff;text-shadow:0 0 12px #9b7bff,0 0 32px #7c4dff,0 0 70px #e040fb;
+ animation:pop .9s cubic-bezier(.2,1.4,.4,1) forwards,flick 2.4s 3s infinite;animation-delay:calc(1.9s + var(--i)*.07s),calc(3s + var(--i)*.05s)}
+.lg span:nth-child(n+9){color:#ffd6ff}
+@keyframes pop{0%{opacity:0;transform:translateY(80px) scale(4) rotateX(90deg);filter:blur(24px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes flick{0%,92%,100%{text-shadow:0 0 12px #9b7bff,0 0 32px #7c4dff,0 0 70px #e040fb;transform:none}94%{text-shadow:3px 0 #0ff,-3px 0 #f0f;transform:translateX(3px) skewX(8deg)}96%{text-shadow:-3px 0 #0ff,3px 0 #f0f;transform:translateX(-3px)}}
+#tag{position:relative;z-index:2;margin-top:18px;color:#cbbcff;letter-spacing:6px;font-size:clamp(11px,3vw,16px);opacity:0;animation:fade 1s 3.1s forwards}
+#skip{position:absolute;bottom:22px;z-index:2;color:#6f6a8c;font-size:12px;opacity:0;animation:fade 1s 1s forwards}
+@keyframes fade{to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="intro"><canvas id="fx"></canvas><div class="lg" id="lg"></div><div id="tag">CREATE • STREAM • SHINE</div><div id="skip">Skip karne ke liye tap karein</div></div>
+<header><h1>Creative<span>Nest</span></h1><span class="badge" id="live">Offline</span></header>
+<main>
+<section>
+  <div class="card" id="join">
+    <h3>Join karein</h3>
+    <div class="row"><input id="name" maxlength="20" placeholder="Aapka naam">
+      <button id="jv">Dekhne aaiye</button></div>
+    <div class="row"><input id="hp" type="password" placeholder="Host password (sirf host ke liye)">
+      <button class="alt" id="jh">Host ban kar aaiye</button></div>
+    <div id="note"></div>
+  </div>
+  <div class="card" id="banner"><b>Host ne aapko stage par invite kiya hai!</b>
+    <div class="row"><button id="acc">Camera on karke Join karein</button><button class="alt" id="dec">Baad mein</button></div></div>
+  <div class="card"><div id="stage"><div id="empty">Abhi koi live nahi hai. Host ke aate hi stream yahin dikhegi.</div></div>
+    <div class="row" id="hc" style="display:none">
+      <button id="cam">Go Live (camera + mic)</button><button class="alt" id="off" style="display:none">Stop</button>
+    </div></div>
+</section>
+<aside>
+  <div class="card"><h3>Abhi yahan (<span id="cnt">0</span>)</h3><div id="plist"></div></div>
+  <div class="card"><h3>Live chat</h3><div id="chat"></div>
+    <div id="cf"><input id="ci" maxlength="300" placeholder="Message likhein…" disabled><button id="cs" disabled>Send</button></div></div>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.umd.js"></script>
+<script>
+const L = LivekitClient, $ = id => document.getElementById(id);
+let room, isHost = false, hostPw = '', myId = '';
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+async function join(host) {
+  const name = $('name').value.trim() || 'Guest';
+  hostPw = host ? $('hp').value : '';
+  $('note').textContent = 'Connect ho raha hai…';
+  const r = await fetch('/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, hostPassword: hostPw }) });
+  const d = await r.json();
+  if (!r.ok) { $('note').textContent = d.error || 'Error'; return; }
+  isHost = d.host; myId = d.identity;
+  room = new L.Room({ adaptiveStream: true, dynacast: true });
+  room.on(L.RoomEvent.TrackSubscribed, (t, pub, p) => addTrack(t, p));
+  room.on(L.RoomEvent.TrackUnsubscribed, (t, pub, p) => removeTrack(t, p));
+  room.on(L.RoomEvent.ParticipantConnected, renderPeople);
+  room.on(L.RoomEvent.ParticipantDisconnected, p => { removeTile(p.identity); renderPeople(); });
+  room.on(L.RoomEvent.DataReceived, (data, p) => {
+    try { const m = JSON.parse(dec.decode(data)); addChat(p?.name || 'Guest', m.t); } catch {}
+  });
+  room.on(L.RoomEvent.ParticipantPermissionsChanged, (prev, p) => {
+    if (p === room.localParticipant && !isHost) {
+      if (p.permissions.canPublish) $('banner').style.display = 'block';
+      else { $('banner').style.display = 'none'; stopCam(); }
+    }
+  });
+  room.on(L.RoomEvent.Disconnected, () => location.reload());
+  await room.connect(d.url, d.token);
+  $('join').style.display = 'none';
+  $('ci').disabled = $('cs').disabled = false;
+  if (isHost) $('hc').style.display = 'flex';
+  room.remoteParticipants.forEach(p => p.trackPublications.forEach(pub => pub.track && addTrack(pub.track, p)));
+  renderPeople();
+}
+
+function tileFor(id, label) {
+  let t = document.getElementById('t-' + id);
+  if (!t) { t = document.createElement('div'); t.className = 'tile'; t.id = 't-' + id;
+    const b = document.createElement('b'); b.textContent = label; t.append(b); $('stage').append(t); }
+  $('empty').style.display = 'none'; setBadge(); return t;
+}
+function addTrack(track, p) {
+  if (track.kind === 'video') { const t = tileFor(p.identity, p.name || 'Guest'); t.querySelector('video')?.remove(); t.prepend(track.attach()); }
+  else if (track.kind === 'audio') { const a = track.attach(); a.dataset.owner = p.identity; document.body.append(a); }
+}
+function removeTrack(track, p) { track.detach().forEach(e => e.remove()); if (track.kind === 'video') removeTile(p.identity); }
+function removeTile(id) { document.getElementById('t-' + id)?.remove(); if (!$('stage').querySelector('.tile')) $('empty').style.display = ''; setBadge(); }
+function setBadge() { const on = !!$('stage').querySelector('.tile'); $('live').textContent = on ? '● LIVE' : 'Offline'; $('live').className = 'badge' + (on ? ' on' : ''); }
+
+async function startCam() {
+  try {
+    await room.localParticipant.setCameraEnabled(true); await room.localParticipant.setMicrophoneEnabled(true);
+    const pub = room.localParticipant.getTrackPublication(L.Track.Source.Camera);
+    const t = tileFor('me', 'Aap (LIVE)'); t.querySelector('video')?.remove();
+    const v = pub.track.attach(); v.muted = true; t.prepend(v);
+    $('cam').style.display = 'none'; $('off').style.display = '';
+  } catch (e) { alert('Camera/mic permission allow karein. (' + e.message + ')'); }
+}
+async function stopCam() {
+  if (!room) return;
+  await room.localParticipant.setCameraEnabled(false); await room.localParticipant.setMicrophoneEnabled(false);
+  removeTile('me'); $('cam').style.display = ''; $('off').style.display = 'none';
+}
+async function stage(identity, allow) {
+  await fetch('/api/stage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identity, allow, hostPassword: hostPw }) });
+}
+function renderPeople() {
+  const box = $('plist'); box.textContent = '';
+  const all = [room.localParticipant, ...room.remoteParticipants.values()];
+  $('cnt').textContent = all.length;
+  all.forEach(p => {
+    const r = document.createElement('div'), s = document.createElement('span');
+    s.textContent = (p.name || 'Guest') + (p === room.localParticipant ? ' (aap)' : '') + (p.permissions?.canPublish ? ' 🎥' : '');
+    r.append(s);
+    if (isHost && p !== room.localParticipant) {
+      const b = document.createElement('button'), on = p.permissions?.canPublish;
+      b.textContent = on ? 'Hatao' : 'Invite';
+      b.onclick = async () => { b.disabled = true; await stage(p.identity, !on); setTimeout(renderPeople, 800); };
+      r.append(b);
+    }
+    box.append(r);
+  });
+}
+function addChat(n, t) {
+  const p = document.createElement('p'), b = document.createElement('b'); b.textContent = n + ': ';
+  p.append(b, document.createTextNode(String(t).slice(0, 300))); $('chat').append(p); $('chat').scrollTop = $('chat').scrollHeight;
+}
+function send() {
+  const t = $('ci').value.trim(); if (!t || !room) return;
+  room.localParticipant.publishData(enc.encode(JSON.stringify({ t })), { reliable: true });
+  addChat('Aap', t); $('ci').value = '';
+}
+$('jv').onclick = () => join(false); $('jh').onclick = () => join(true);
+$('cam').onclick = startCam; $('off').onclick = stopCam;
+$('acc').onclick = () => { $('banner').style.display = 'none'; startCam(); };
+$('dec').onclick = () => { $('banner').style.display = 'none'; };
+$('cs').onclick = send; $('ci').onkeydown = e => { if (e.key === 'Enter') send(); };
+setInterval(() => room && room.state === 'connected' && renderPeople(), 5000);
+
+(()=>{
+const el=document.getElementById('intro');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return;}
+const lg=document.getElementById('lg');
+[...'CreativeNest'].forEach((ch,i)=>{const sp=document.createElement('span');sp.textContent=ch;sp.style.setProperty('--i',i);lg.append(sp);});
+const c=document.getElementById('fx'),x=c.getContext('2d');let W,H;
+const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener('resize',rs);
+const P=[];for(let i=0;i<280;i++){const a=Math.random()*6.283,r=Math.max(W,H)*(0.6+Math.random()*0.5);
+ P.push({a,r,s:.6+Math.random()*1.8,h:250+Math.random()*90,vx:0,vy:0,b:false,x:W/2+Math.cos(a)*r,y:H/2+Math.sin(a)*r});}
+const t0=performance.now();let done=false;
+function frame(now){if(done)return;const t=(now-t0)/1000,cx=W/2,cy=H/2;
+ x.fillStyle='rgba(8,6,15,'+(t<2?.18:.3)+')';x.fillRect(0,0,W,H);
+ P.forEach(p=>{
+  if(t<2){p.a+=.03+t*.03;p.r=Math.max(4,p.r*.965);p.x=cx+Math.cos(p.a)*p.r;p.y=cy+Math.sin(p.a)*p.r;}
+  else{if(!p.b){p.b=true;const sp=4+Math.random()*14;p.vx=Math.cos(p.a)*sp;p.vy=Math.sin(p.a)*sp;}
+   p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;}
+  x.beginPath();x.fillStyle='hsl('+p.h+',100%,65%)';x.arc(p.x,p.y,p.s,0,6.283);x.fill();});
+ if(t>=2&&t<3.4){x.strokeStyle='rgba(155,123,255,'+(1-(t-2)/1.4)+')';x.lineWidth=5;x.beginPath();x.arc(cx,cy,(t-2)*900,0,6.283);x.stroke();}
+ requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+let end=function(){if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),900);};
+/* --- Sound (Web Audio, koi file nahi) --- */
+let AC=null,master=null,started=false;
+try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}
+const hint=document.getElementById('skip'),tOff=()=>(performance.now()-t0)/1000;
+function nbuf(d){const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return b;}
+function sound(off){
+ if(!AC||started||done)return;started=true;
+ const n=AC.currentTime+.05-off,now=AC.currentTime;
+ master=AC.createGain();master.gain.value=.7;master.connect(AC.destination);
+ if(off<2){ // whoosh
+  const s=AC.createBufferSource();s.buffer=nbuf(2.2);const f=AC.createBiquadFilter(),g=AC.createGain();
+  f.type='bandpass';f.Q.value=4;f.frequency.setValueAtTime(200,n);f.frequency.exponentialRampToValueAtTime(3500,n+2);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.5,n+1.9);g.gain.linearRampToValueAtTime(0,n+2.05);
+  s.connect(f);f.connect(g);g.connect(master);s.start(now);}
+ if(off<2.6){ // boom
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(140,n+2);o.frequency.exponentialRampToValueAtTime(28,n+2.9);
+  g.gain.setValueAtTime(.0001,n+2);g.gain.exponentialRampToValueAtTime(1,n+2.02);g.gain.exponentialRampToValueAtTime(.001,n+3.3);
+  o.connect(g);g.connect(master);o.start(Math.max(now,n+2));o.stop(n+3.4);
+  const s=AC.createBufferSource();s.buffer=nbuf(.6);const lp=AC.createBiquadFilter(),g2=AC.createGain();lp.type='lowpass';lp.frequency.value=1400;
+  g2.gain.setValueAtTime(.6,n+2);g2.gain.exponentialRampToValueAtTime(.001,n+2.6);s.connect(lp);lp.connect(g2);g2.connect(master);s.start(Math.max(now,n+2));}
+ const sc=[523.25,587.33,659.25,783.99,880,1046.5]; // letter chimes
+ for(let i=0;i<12;i++){const t=n+1.9+i*.07;if(t<now)continue;
+  const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=sc[i%6]*(i>5?2:1);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+.5);}
+ if(off<3.4)[1568,2093,2637].forEach((fq,k)=>{const t=n+3.1+k*.08,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=fq;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+1);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+1.1);});
+}
+function unlock(){if(!AC)return Promise.resolve();return AC.resume().then(()=>{if(AC.state==='running')sound(tOff());}).catch(()=>{});}
+function act(){if(done)return;if(AC&&!started){unlock();hint.textContent='Skip karne ke liye dobara tap karein';}else end();}
+if(AC){if(AC.state==='running')sound(0);else{unlock();hint.textContent='🔊 Awaaz ke liye tap karein';}}
+setTimeout(end,5200);el.onclick=act;addEventListener('keydown',act);
+const _end=end;end=function(){if(master){master.gain.setTargetAtTime(0,AC.currentTime,.25);}_end();};
+})();
+</script>
+</body>
+</html>
